@@ -1,0 +1,59 @@
+from flask import Flask, render_template, request
+import os
+
+app = Flask(__name__)
+
+# 設定照片存放路徑
+IMAGE_FOLDER = os.path.join('static', 'images')
+
+@app.route('/', methods=['GET', 'POST'])
+def index():
+    photo_url = None
+    error_msg = None
+
+    if request.method == 'POST':
+        birthday = request.form.get('birthday') # 格式通常為 YYYY-MM-DD
+        if birthday:
+            # 提取月和日，例如 "03-31"
+            month_day = birthday[5:] 
+            filename = f"{month_day}.jpg"
+            file_path = os.path.join(IMAGE_FOLDER, filename)
+
+            # 檢查照片是否存在
+            if os.path.exists(file_path):
+                photo_url = f"/static/images/{filename}"
+            else:
+                error_msg = "抱歉，找不到該日期的照片。"
+
+    return render_template('index.html', photo_url=photo_url, error_msg=error_msg)
+
+if __name__ == '__main__':
+    app.run(debug=True)
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <title>生日照片查詢</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; padding-top: 50px; }
+        .result-img { max-width: 500px; margin-top: 20px; border-radius: 10px; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+    <h1>輸入生日，查看專屬照片</h1>
+    <form method="POST">
+        <input type="date" name="birthday" required>
+        <button type="submit">查詢</button>
+    </form>
+
+    {% if photo_url %}
+        <h2>查詢結果：</h2>
+        <img src="{{ photo_url }}" class="result-img">
+    {% endif %}
+
+    {% if error_msg %}
+        <p class="error">{{ error_msg }}</p>
+    {% endif %}
+</body>
+</html>
